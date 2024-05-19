@@ -86,6 +86,85 @@ namespace pinocchio
     return forwardDynamics(model,data,tau,J,gamma,inv_damping);
   }
 
+  template<typename Scalar, int Options, template<typename,int> class JointCollectionTpl, typename TangentVectorType,
+  typename ConstraintMatrixType, typename DriftVectorType>
+  inline const typename DataTpl<Scalar,Options,JointCollectionTpl>::TangentVectorType &
+  forwardDynamics(const ModelTpl<Scalar,Options,JointCollectionTpl> & model,
+                  DataTpl<Scalar,Options,JointCollectionTpl> & data,
+                  const Eigen::MatrixBase<TangentVectorType> & tau,
+                  const Eigen::MatrixBase<ConstraintMatrixType> & J,
+                  const Eigen::MatrixBase<DriftVectorType> & gamma,
+                  const Eigen::Matrix<Scalar,Eigen::Dynamic,1> & external_torque,
+                  const Scalar inv_damping)
+  {
+    PINOCCHIO_CHECK_ARGUMENT_SIZE(tau.size(), model.nv);
+    PINOCCHIO_CHECK_ARGUMENT_SIZE(J.cols(), model.nv);
+    PINOCCHIO_CHECK_ARGUMENT_SIZE(J.rows(), gamma.size());
+    PINOCCHIO_CHECK_ARGUMENT_SIZE(external_torque.size(), model.nv);
+    assert(model.check(data) && "data is not consistent with model.");
+    
+    typedef DataTpl<Scalar,Options,JointCollectionTpl> Data;
+    
+    typename Data::TangentVectorType & a = data.ddq;
+    typename Data::VectorXs & lambda_c = data.lambda_c;
+    
+    // Compute the UDUt decomposition of data.M
+    cholesky::decompose(model, data);
+    
+    // Compute the dynamic drift (control - nle)
+    data.torque_residual = tau - data.nle + external_torque;
+    cholesky::solve(model, data, data.torque_residual);
+
+    // Compute the M^-1 * external_torque
+    // Eigen::Matrix<Scalar,Eigen::Dynamic,1> Minv_external_torque = external_torque;
+    // cholesky::solve(model, data, Minv_external_torque);
+    
+    data.sDUiJt = J.transpose();
+    // Compute U^-1 * J.T
+    cholesky::Uiv(model, data, data.sDUiJt);
+    for(Eigen::DenseIndex k=0;k<model.nv;++k)
+      data.sDUiJt.row(k) /= sqrt(data.D[k]);
+    
+    data.JMinvJt.noalias() = data.sDUiJt.transpose() * data.sDUiJt;
+    
+    data.JMinvJt.diagonal().array() += inv_damping;
+    data.llt_JMinvJt.compute(data.JMinvJt);
+    
+    // Compute the Lagrange Multipliers
+    lambda_c.noalias() = -J*data.torque_residual;
+    lambda_c -= gamma;
+    data.llt_JMinvJt.solveInPlace(lambda_c);
+    
+    // Compute the joint acceleration
+    a.noalias() = J.transpose() * lambda_c;
+    cholesky::solve(model, data, a);
+    a += data.torque_residual;
+    // a += Minv_external_torque;
+    
+    return a;
+  }
+
+  template<typename Scalar, int Options, template<typename,int> class JointCollectionTpl, typename ConfigVectorType, typename TangentVectorType1, typename TangentVectorType2,
+  typename ConstraintMatrixType, typename DriftVectorType>
+  inline const typename DataTpl<Scalar,Options,JointCollectionTpl>::TangentVectorType &
+  forwardDynamics(const ModelTpl<Scalar,Options,JointCollectionTpl> & model,
+                  DataTpl<Scalar,Options,JointCollectionTpl> & data,
+                  const Eigen::MatrixBase<ConfigVectorType> & q,
+                  const Eigen::MatrixBase<TangentVectorType1> & v,
+                  const Eigen::MatrixBase<TangentVectorType2> & tau,
+                  const Eigen::MatrixBase<ConstraintMatrixType> & J,
+                  const Eigen::MatrixBase<DriftVectorType> & gamma,
+                  const Eigen::Matrix<Scalar,Eigen::Dynamic,1> & external_torque,
+                  const Scalar inv_damping)
+  {
+    PINOCCHIO_CHECK_ARGUMENT_SIZE(q.size(), model.nq);
+    PINOCCHIO_CHECK_ARGUMENT_SIZE(v.size(), model.nv);
+
+    computeAllTerms(model, data, q, v);
+
+    return forwardDynamics(model,data,tau,J,gamma,external_torque,inv_damping);
+  }
+
   template<typename Scalar, int Options, template<typename,int> class JointCollectionTpl,
            typename ConfigVectorType, typename ConstraintMatrixType, typename KKTMatrixType>
   void computeKKTContactDynamicMatrixInverse(const ModelTpl<Scalar,Options,JointCollectionTpl> & model,
