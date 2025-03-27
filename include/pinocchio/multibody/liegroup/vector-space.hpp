@@ -95,12 +95,12 @@ namespace pinocchio
     }
 
     template <ArgumentPosition arg, class ConfigL_t, class ConfigR_t, class JacobianIn_t, class JacobianOut_t>
-    static void dDifference_product_impl(const ConfigL_t &,
+    void dDifference_product_impl(const ConfigL_t &,
                                   const ConfigR_t &,
                                   const JacobianIn_t & Jin,
                                   JacobianOut_t & Jout,
                                   bool,
-                                  const AssignmentOperatorType op)
+                                  const AssignmentOperatorType op) const
     {
       switch (op) {
         case SETTO:
@@ -182,13 +182,13 @@ namespace pinocchio
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrate_product_impl(const Config_t &,
+    void dIntegrate_product_impl(const Config_t &,
                                  const Tangent_t &,
                                  const JacobianIn_t & Jin,
                                  JacobianOut_t & Jout,
                                  bool,
                                  const ArgumentPosition,
-                                 const AssignmentOperatorType op)
+                                 const AssignmentOperatorType op) const
     {
       switch(op) {
         case SETTO:
@@ -207,32 +207,32 @@ namespace pinocchio
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & Jout)
+                                     const Eigen::MatrixBase<JacobianOut_t> & Jout) const
     {
       PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,Jout) = Jin;
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & Jout)
+                                     const Eigen::MatrixBase<JacobianOut_t> & Jout) const
     {
       PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,Jout) = Jin;
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
-                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) {}
+                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) const {}
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
-                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) {}
+                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) const {}
 
 
 
@@ -251,7 +251,7 @@ namespace pinocchio
     }
 
     template <class Config_t>
-    static void random_impl (const Eigen::MatrixBase<Config_t>& qout)
+    void random_impl (const Eigen::MatrixBase<Config_t>& qout) const
     {
       PINOCCHIO_EIGEN_CONST_CAST(Config_t,qout).setRandom();
     }

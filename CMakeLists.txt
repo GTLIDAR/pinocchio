@@ -24,47 +24,20 @@ OPTION(INSTALL_DOCUMENTATION "Generate and install the documentation" OFF)
 
 # Check if the submodule cmake have been initialized
 set(JRL_CMAKE_MODULES "${CMAKE_CURRENT_LIST_DIR}/cmake")
-if(EXISTS "${JRL_CMAKE_MODULES}/base.cmake")
-  message(STATUS "JRL cmakemodules found in 'cmake/' git submodule")
-else()
-  find_package(jrl-cmakemodules QUIET CONFIG)
-  if(jrl-cmakemodules_FOUND)
-    get_property(
-      JRL_CMAKE_MODULES
-      TARGET jrl-cmakemodules::jrl-cmakemodules
-      PROPERTY INTERFACE_INCLUDE_DIRECTORIES)
-    message(STATUS "JRL cmakemodules found on system at ${JRL_CMAKE_MODULES}")
-  elseif(${CMAKE_VERSION} VERSION_LESS "3.14.0")
-    message(
-      FATAL_ERROR
-        "\nCan't find jrl-cmakemodules. Please either:\n"
-        "  - use git submodule: 'git submodule update --init'\n"
-        "  - or install https://github.com/jrl-umi3218/jrl-cmakemodules\n"
-        "  - or upgrade your CMake version to >= 3.14 to allow automatic fetching\n"
-    )
-  else()
-    message(STATUS "JRL cmakemodules not found. Let's fetch it.")
-    include(FetchContent)
-    FetchContent_Declare(
-      "jrl-cmakemodules"
-      GIT_REPOSITORY "https://github.com/jrl-umi3218/jrl-cmakemodules.git")
-    FetchContent_MakeAvailable("jrl-cmakemodules")
-    FetchContent_GetProperties("jrl-cmakemodules" SOURCE_DIR JRL_CMAKE_MODULES)
-  endif()
-endif()
-
+IF(NOT EXISTS "${JRL_CMAKE_MODULES}/base.cmake")
+  MESSAGE(FATAL_ERROR "\nPlease run the following command first:\ngit submodule update --init\n")
+ENDIF()
 
 SET(DOXYGEN_USE_MATHJAX YES)
 SET(DOXYGEN_USE_TEMPLATE_CSS YES)
 
-INCLUDE("${JRL_CMAKE_MODULES}/base.cmake")
-
+INCLUDE(${CMAKE_CURRENT_LIST_DIR}/cmake/base.cmake)
 COMPUTE_PROJECT_ARGS(PROJECT_ARGS LANGUAGES CXX)
 PROJECT(${PROJECT_NAME} ${PROJECT_ARGS})
 
-INCLUDE("${JRL_CMAKE_MODULES}/boost.cmake")
-INCLUDE("${JRL_CMAKE_MODULES}/ide.cmake")
-INCLUDE("${JRL_CMAKE_MODULES}/apple.cmake")
+INCLUDE(${CMAKE_CURRENT_LIST_DIR}/cmake/boost.cmake)
+INCLUDE(${CMAKE_CURRENT_LIST_DIR}/cmake/ide.cmake)
+INCLUDE(${CMAKE_CURRENT_LIST_DIR}/cmake/apple.cmake)
 IF(APPLE) # Use the handmade approach
   SET(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/find-external/OpenMP ${CMAKE_MODULE_PATH})
 ENDIF(APPLE)
@@ -79,7 +52,7 @@ ENDIF()
 # --- OPTIONS ----------------------------------------
 OPTION(BUILD_BENCHMARK "Build the benchmarks" OFF)
 OPTION(BUILD_UTILS "Build the utils" OFF)
-OPTION(BUILD_PYTHON_INTERFACE "Build the Python bindings" ON)
+OPTION(BUILD_PYTHON_INTERFACE "Build the Python bindings" OFF)
 option(GENERATE_PYTHON_STUBS "Generate the Python stubs associated to the Python library" OFF)
 OPTION(BUILD_WITH_COMMIT_VERSION "Build libraries by setting specific commit version" OFF)
 
@@ -94,7 +67,7 @@ OPTION(BUILD_ADVANCED_TESTING "Build the advanced tests (multiprecision, etc.) o
 
 # --- OPTIONAL DEPENDENCIES -------------------------
 OPTION(BUILD_WITH_URDF_SUPPORT "Build the library with the URDF format support" ON)
-OPTION(BUILD_WITH_COLLISION_SUPPORT "Build the library with the collision support (required HPP-FCL)" OFF)
+OPTION(BUILD_WITH_COLLISION_SUPPORT "Build the library with the collision support (required HPP-FCL)" ON)
 OPTION(BUILD_WITH_AUTODIFF_SUPPORT "Build the library with the automatic differentiation support (via CppAD)" OFF)
 OPTION(BUILD_WITH_CASADI_SUPPORT "Build the library with the support of CASADI" OFF)
 OPTION(BUILD_WITH_CODEGEN_SUPPORT "Build the library with the support of code generation (via CppADCodeGen)" OFF)
@@ -147,10 +120,10 @@ ENDIF(BUILD_WITH_URDF_SUPPORT)
 IF(BUILD_WITH_AUTODIFF_SUPPORT)
   # Check first CppADCodeGen
   IF(BUILD_WITH_CODEGEN_SUPPORT)
-    FIND_PACKAGE(cppadcg 2.4.1 REQUIRED)
+    ADD_PROJECT_DEPENDENCY(cppadcg 2.4.1 REQUIRED PKG_CONFIG_REQUIRES "cppadcg >= 2.4.1") # CppADCodeGen 2.4.1 is the first version to check the minimal version of CppAD
   ENDIF(BUILD_WITH_CODEGEN_SUPPORT)
 
-  FIND_PACKAGE(cppad 20180000.0 REQUIRED)
+  ADD_PROJECT_DEPENDENCY(cppad 20180000.0 REQUIRED PKG_CONFIG_REQUIRES "cppad >= 20180000.0")
 ENDIF(BUILD_WITH_AUTODIFF_SUPPORT)
 
 IF(BUILD_WITH_CASADI_SUPPORT)
@@ -297,15 +270,6 @@ FUNCTION(PREPEND_PATH_FROM_LIST list_name path_name dest_list)
   SET(${dest_list} ${list_name_} PARENT_SCOPE)
 ENDFUNCTION(PREPEND_PATH_FROM_LIST)
 
-# Define PINOCCHIO_WINDOWS_DLL_PATH environment variable on Windows
-FUNCTION(ADD_WINDOWS_DLL_PATH_TO_TEST TEST_NAME)
-  IF(WIN32)
-    GET_TEST_PROPERTY(${TEST_NAME} ENVIRONMENT ENV_VARIABLES)
-    LIST(APPEND ENV_VARIABLES "PINOCCHIO_WINDOWS_DLL_PATH=$<TARGET_FILE_DIR:${PROJECT_NAME}>")
-    SET_TESTS_PROPERTIES(${TEST_NAME} PROPERTIES ENVIRONMENT "${ENV_VARIABLES}")
-  ENDIF()
-ENDFUNCTION()
-
 # Enforce the preprocessed version of boost::list and boost::vector
 # This information is redundant with the content of include/pinocchio/container/boost-container-limits.hpp
 # but it avoids any compilation issue.
@@ -315,20 +279,20 @@ ADD_DEFINITIONS(-DBOOST_MPL_LIMIT_VECTOR_SIZE=30)
 # --- MAIN LIBRARY -------------------------------------------------------------
 ADD_SUBDIRECTORY(src)
 
-# --- BINDINGS -----------------------------------------------------------------
-ADD_SUBDIRECTORY(bindings)
+# # --- BINDINGS -----------------------------------------------------------------
+# ADD_SUBDIRECTORY(bindings)
 
-# --- EXECUTABLES --------------------------------------------------------------
-ADD_SUBDIRECTORY(utils)
+# # --- EXECUTABLES --------------------------------------------------------------
+# ADD_SUBDIRECTORY(utils)
 
-# --- UNIT TESTS ---------------------------------------------------------------
-ADD_SUBDIRECTORY(unittest)
+# # --- UNIT TESTS ---------------------------------------------------------------
+# ADD_SUBDIRECTORY(unittest)
 
-# --- CHECK EXAMPLES -----------------------------------------------------------
-ADD_SUBDIRECTORY(examples)
+# # --- CHECK EXAMPLES -----------------------------------------------------------
+# ADD_SUBDIRECTORY(examples)
 
-# --- BENCHMARKS ---------------------------------------------------------------
-ADD_SUBDIRECTORY(benchmark)
+# # --- BENCHMARKS ---------------------------------------------------------------
+# ADD_SUBDIRECTORY(benchmark)
 
 # --- PACKAGING ----------------------------------------------------------------
 MACRO(EXPORT_VARIABLE var_name var_value)
@@ -366,9 +330,7 @@ IF(BUILD_PYTHON_INTERFACE)
 ENDIF()
 
 PKG_CONFIG_APPEND_LIBS(${PROJECT_NAME})
-FOREACH(boostlib ${BOOST_REQUIRED_COMPONENTS})
-PKG_CONFIG_APPEND_LIBS("boost_${boostlib}")
-ENDFOREACH(boostlib ${BOOST_REQUIRED_COMPONENTS})
+PKG_CONFIG_APPEND_BOOST_LIBS(${BOOST_REQUIRED_COMPONENTS})
 
 FOREACH(cflags ${CFLAGS_DEPENDENCIES})
   PKG_CONFIG_APPEND_CFLAGS(${cflags})

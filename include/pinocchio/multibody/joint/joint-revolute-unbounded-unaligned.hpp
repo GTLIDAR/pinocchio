@@ -114,7 +114,7 @@ namespace pinocchio
     using Base::idx_v;
     using Base::setIndexes;
     
-    JointModelRevoluteUnboundedUnalignedTpl(): axis(Vector3::UnitX()) {}
+    JointModelRevoluteUnboundedUnalignedTpl() {}
     
     JointModelRevoluteUnboundedUnalignedTpl(const Scalar & x,
                                             const Scalar & y,

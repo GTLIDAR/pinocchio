@@ -44,12 +44,10 @@ IF(BUILD_PYTHON_INTERFACE)
   # Do not report:
   #  -Wconversion as the BOOST_PYTHON_FUNCTION_OVERLOADS implicitly converts.
   #  -Wcomment as latex equations have multi-line comments.
-  #  -Wself-assign-overloaded as bp::self operations trigger this (Clang only)
-  CXX_FLAGS_BY_COMPILER_FRONTEND(
-    GNU -Wno-conversion -Wno-comment -Wno-self-assign-overloaded
-    OUTPUT PRIVATE_OPTIONS
-    FILTER)
-  TARGET_COMPILE_OPTIONS(${PYWRAP} PRIVATE ${PRIVATE_OPTIONS})
+  #  -Wself-assign-overloaded as bp::self operations trigger this
+  IF(NOT WIN32)
+    TARGET_COMPILE_OPTIONS(${PYWRAP} PRIVATE -Wno-conversion -Wno-comment -Wno-self-assign-overloaded)
+  ENDIF(NOT WIN32)
 
   SET_TARGET_PROPERTIES(${PYWRAP} PROPERTIES VERSION ${PROJECT_VERSION})
   IF(BUILD_WITH_COMMIT_VERSION)
@@ -63,6 +61,7 @@ IF(BUILD_PYTHON_INTERFACE)
     TARGET_COMPILE_DEFINITIONS(${PYWRAP} PRIVATE -DPINOCCHIO_PYTHON_INTERFACE_WITH_HPP_FCL_PYTHON_BINDINGS)
   ENDIF(BUILD_WITH_HPP_FCL_PYTHON_BINDINGS)
   IF(WIN32)
+    TARGET_COMPILE_DEFINITIONS(${PYWRAP} PRIVATE -DNOMINMAX)
     TARGET_LINK_LIBRARIES(${PYWRAP} PUBLIC ${PYTHON_LIBRARY})
   ENDIF(WIN32)
 
@@ -79,8 +78,6 @@ IF(BUILD_PYTHON_INTERFACE)
     SUFFIX ${PYTHON_EXT_SUFFIX}
     OUTPUT_NAME "${PYWRAP}"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bindings/python/${PROJECT_NAME}"
-    # On Windows, shared library are treat as binary
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bindings/python/${PROJECT_NAME}"
     )
 
   IF(UNIX)
@@ -91,11 +88,7 @@ IF(BUILD_PYTHON_INTERFACE)
   if(GENERATE_PYTHON_STUBS)
       include("${CMAKE_SOURCE_DIR}/cmake/stubs.cmake")
       LOAD_STUBGEN()
-      # Set PYWRAP and PROJECT_NAME as stubs dependencies.
-      # PROJECT_NAME is mandatory (even if it's a PYWRAP dependency)
-      # to find PROJECT_NAME name DLL on windows.
-      GENERATE_STUBS(${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_NAME} ${ABSOLUTE_PYTHON_SITELIB}
-        ${PYWRAP} ${PROJECT_NAME})
+      GENERATE_STUBS(${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_NAME} ${ABSOLUTE_PYTHON_SITELIB})
   endif(GENERATE_PYTHON_STUBS)
 
   INSTALL(
@@ -114,7 +107,6 @@ IF(BUILD_PYTHON_INTERFACE)
     romeo_wrapper.py
     explog.py
     shortcuts.py
-    windows_dll_manager.py
     )
 
   FOREACH(python ${PYTHON_FILES})

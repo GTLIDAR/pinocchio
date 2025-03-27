@@ -143,9 +143,9 @@ namespace pinocchio
     }
 
     template <ArgumentPosition arg, class ConfigL_t, class ConfigR_t, class JacobianOut_t>
-    static void dDifference_impl(const Eigen::MatrixBase<ConfigL_t> & q0,
+    void dDifference_impl(const Eigen::MatrixBase<ConfigL_t> & q0,
                           const Eigen::MatrixBase<ConfigR_t> & q1,
-                          const Eigen::MatrixBase<JacobianOut_t> & J)
+                          const Eigen::MatrixBase<JacobianOut_t> & J) const
     {
       Matrix2 R; // R0.transpose() * R1;
       R(0,0) = R(1,1) = q0.dot(q1);
@@ -176,7 +176,7 @@ namespace pinocchio
       // See quaternion::firstOrderNormalize for equations.
       const Scalar norm2 = out.squaredNorm();
       out *= (3 - norm2) / 2;
-      assert (pinocchio::isNormalized(out));
+      assert (isNormalized(out));
     }
     
     template <class Config_t, class Jacobian_t>
@@ -237,32 +237,32 @@ namespace pinocchio
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & Jout)
+                                     const Eigen::MatrixBase<JacobianOut_t> & Jout) const
     {
       PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,Jout) = Jin;
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & Jout)
+                                     const Eigen::MatrixBase<JacobianOut_t> & Jout) const
     {
       PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,Jout) = Jin;
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
-                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) {}
+                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) const {}
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & /*v*/,
-                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) {}
+                                     const Eigen::MatrixBase<Jacobian_t> & /*J*/) const {}
     
 
     
@@ -316,7 +316,7 @@ namespace pinocchio
     }
 
     template <class Config_t>
-    static void random_impl (const Eigen::MatrixBase<Config_t>& qout)
+    void random_impl (const Eigen::MatrixBase<Config_t>& qout) const
     {
       Config_t & out = PINOCCHIO_EIGEN_CONST_CAST(Config_t,qout);
       
@@ -326,9 +326,9 @@ namespace pinocchio
     }
 
     template <class ConfigL_t, class ConfigR_t, class ConfigOut_t>
-    static void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> &,
+    void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> &,
                                   const Eigen::MatrixBase<ConfigR_t> &,
-                                  const Eigen::MatrixBase<ConfigOut_t> & qout)
+                                  const Eigen::MatrixBase<ConfigOut_t> & qout) const
     {
       random_impl(qout);
     }
@@ -387,9 +387,9 @@ namespace pinocchio
     }
 
     template <ArgumentPosition arg, class ConfigL_t, class ConfigR_t, class JacobianOut_t>
-    static void dDifference_impl (const Eigen::MatrixBase<ConfigL_t> & q0,
+    void dDifference_impl (const Eigen::MatrixBase<ConfigL_t> & q0,
                            const Eigen::MatrixBase<ConfigR_t> & q1,
-                           const Eigen::MatrixBase<JacobianOut_t> & J)
+                           const Eigen::MatrixBase<JacobianOut_t> & J) const
     {
       typedef typename SE3::Matrix3 Matrix3;
 
@@ -401,11 +401,8 @@ namespace pinocchio
       const Quaternion_t quat_diff = quat0.conjugate() * quat1;
 
       if (arg == ARG0) {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
         JacobianMatrix_t J1;
         quaternion::Jlog3(quat_diff, J1);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
         const Matrix3 R = (quat_diff).matrix();
 
         PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J).noalias() = - J1 * R.transpose();
@@ -442,8 +439,6 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       ConstQuaternionMap_t quat_map(q.derived().data());
       assert(quaternion::isNormalized(quat_map,RealScalar(PINOCCHIO_DEFAULT_QUATERNION_NORM_TOLERANCE_VALUE)));
       
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Eigen::Matrix<Scalar,NQ,NV,JacobianPlainType::Options|Eigen::RowMajor> Jexp3QuatCoeffWise;
       
       Scalar theta;
@@ -451,7 +446,6 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       quaternion::Jexp3CoeffWise(v,Jexp3QuatCoeffWise);
       Matrix3 Jlog;
       Jlog3(theta,v,Jlog);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       
 //      if(quat_map.w() >= 0.) // comes from the log3 for quaternions which may change the sign.
       if(quat_map.coeffs()[3] >= 0.) // comes from the log3 for quaternions which may change the sign.
@@ -510,10 +504,10 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & J_out)
+                                     const Eigen::MatrixBase<JacobianOut_t> & J_out) const
     {
       typedef typename SE3::Matrix3 Matrix3;
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J_out);
@@ -522,25 +516,22 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & J_out)
+                                     const Eigen::MatrixBase<JacobianOut_t> & J_out) const
     {
       typedef typename SE3::Matrix3 Matrix3;
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J_out);
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix3 Jtmp3;
       Jexp3<SETTO>(v, Jtmp3);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       Jout.noalias() = Jtmp3 * Jin;
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
-                                     const Eigen::MatrixBase<Jacobian_t> & J_out)
+                                     const Eigen::MatrixBase<Jacobian_t> & J_out) const
     {
       typedef typename SE3::Matrix3 Matrix3;
       Jacobian_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(Jacobian_t,J_out);
@@ -549,17 +540,14 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
-                                     const Eigen::MatrixBase<Jacobian_t> & J_out)
+                                     const Eigen::MatrixBase<Jacobian_t> & J_out) const
     {
       typedef typename SE3::Matrix3 Matrix3;
       Jacobian_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(Jacobian_t,J_out);
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix3 Jtmp3;
       Jexp3<SETTO>(v, Jtmp3);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       Jout = Jtmp3 * Jout;
     }
 
@@ -585,11 +573,8 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     static Scalar squaredDistance_impl(const Eigen::MatrixBase<ConfigL_t> & q0,
                                        const Eigen::MatrixBase<ConfigR_t> & q1)
     {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       TangentVector_t t;
       difference_impl(q0, q1, t);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       return t.squaredNorm();
     }
     
@@ -610,7 +595,7 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t>
-    static void random_impl(const Eigen::MatrixBase<Config_t> & qout)
+    void random_impl(const Eigen::MatrixBase<Config_t> & qout) const
     {
       QuaternionMap_t quat_map(PINOCCHIO_EIGEN_CONST_CAST(Config_t,qout).data());
       quaternion::uniformRandom(quat_map);
@@ -619,9 +604,9 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class ConfigL_t, class ConfigR_t, class ConfigOut_t>
-    static void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> &,
+    void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> &,
                                   const Eigen::MatrixBase<ConfigR_t> &,
-                                  const Eigen::MatrixBase<ConfigOut_t> & qout)
+                                  const Eigen::MatrixBase<ConfigOut_t> & qout) const
     {
       random_impl(qout);
     }

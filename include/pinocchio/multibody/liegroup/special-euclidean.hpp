@@ -222,12 +222,9 @@ namespace pinocchio
                                 const Eigen::MatrixBase<ConfigR_t> & q1,
                                 const Eigen::MatrixBase<Tangent_t> & d)
     {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix2 R0, R1; Vector2 t0, t1;
       forwardKinematics(R0, t0, q0);
       forwardKinematics(R1, t1, q1);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       Matrix2 R (R0.transpose() * R1);
       Vector2 t (R0.transpose() * (t1 - t0));
 
@@ -239,21 +236,15 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
                           const Eigen::MatrixBase<ConfigR_t> & q1,
                           const Eigen::MatrixBase<JacobianOut_t>& J) const
     {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix2 R0, R1; Vector2 t0, t1;
       forwardKinematics(R0, t0, q0);
       forwardKinematics(R1, t1, q1);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       Matrix2 R (R0.transpose() * R1);
       Vector2 t (R0.transpose() * (t1 - t0));
 
       if (arg == ARG0) {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
         JacobianMatrix_t J1;
         Jlog (R, t, J1);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
         // pcross = [ y1-y0, - (x1 - x0) ]
         Vector2 pcross (q1(1) - q0(1), q0(0) - q1(0));
@@ -276,13 +267,10 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     {
       ConfigOut_t & out = PINOCCHIO_EIGEN_CONST_CAST(ConfigOut_t,qout);
 
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix2 R0, R;
       Vector2 t0, t;
       forwardKinematics(R0, t0, q);
       exp(v, R, t);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       out.template head<2>().noalias() = R0 * t + t0;
       out.template tail<2>().noalias() = R0 * R.col(0);
@@ -312,12 +300,9 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     {
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J);
 
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix2 R;
       Vector2 t;
       exp(v, R, t);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       toInverseActionMatrix(R, t, Jout, op);
     }
@@ -331,11 +316,8 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J);
       // TODO sparse version
       MotionTpl<Scalar,0> nu; nu.toVector() << v.template head<2>(), 0, 0, 0, v[2]; 
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Eigen::Matrix<Scalar,6,6> Jtmp6;
       Jexp6(nu, Jtmp6);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       switch(op)
         {
@@ -362,18 +344,15 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & J_out)
+                                     const Eigen::MatrixBase<JacobianOut_t> & J_out) const
     {
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J_out);
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix2 R;
       Vector2 t;
       exp(v, R, t);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       Vector2 tinv = (R.transpose() * t).reverse();
       tinv[0] *= Scalar(-1.);
@@ -384,19 +363,16 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & J_out)
+                                     const Eigen::MatrixBase<JacobianOut_t> & J_out) const
     {
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J_out);
       MotionTpl<Scalar,0> nu; nu.toVector() << v.template head<2>(), 0, 0, 0, v[2]; 
 
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Eigen::Matrix<Scalar,6,6> Jtmp6;
       Jexp6(nu, Jtmp6);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       
       Jout.template topRows<2>().noalias()
       = Jtmp6.template topLeftCorner<2,2>() * Jin.template topRows<2>();
@@ -410,17 +386,14 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
-                                     const Eigen::MatrixBase<Jacobian_t> & J)
+                                     const Eigen::MatrixBase<Jacobian_t> & J) const
     {
       Jacobian_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(Jacobian_t,J);
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Matrix2 R;
       Vector2 t;
       exp(v, R, t);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       Vector2 tinv = (R.transpose() * t).reverse();
       tinv[0] *= Scalar(-1);
@@ -431,18 +404,15 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
-                                     const Eigen::MatrixBase<Jacobian_t> & J)
+                                     const Eigen::MatrixBase<Jacobian_t> & J) const
     {
       Jacobian_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(Jacobian_t,J);
       MotionTpl<Scalar,0> nu; nu.toVector() << v.template head<2>(), 0, 0, 0, v[2]; 
 
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Eigen::Matrix<Scalar,6,6> Jtmp6;
       Jexp6(nu, Jtmp6);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       //TODO: Remove aliasing
       Jout.template topRows<2>()
       = Jtmp6.template topLeftCorner<2,2>() * Jout.template topRows<2>();
@@ -470,15 +440,16 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t>
-    static void random_impl(const Eigen::MatrixBase<Config_t> & qout)
+    void random_impl(const Eigen::MatrixBase<Config_t> & qout) const
     {
       R2crossSO2_t().random(qout);
     }
 
     template <class ConfigL_t, class ConfigR_t, class ConfigOut_t>
-    static void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> & lower,
+    void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> & lower,
                                   const Eigen::MatrixBase<ConfigR_t> & upper,
                                   const Eigen::MatrixBase<ConfigOut_t> & qout)
+      const
     {
       R2crossSO2_t ().randomConfiguration(lower, upper, qout);
     }
@@ -580,9 +551,9 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
     /// \cheatsheet \f$ \frac{\partial\ominus}{\partial q_1} {}^1X_0 = - \frac{\partial\ominus}{\partial q_0} \f$
     template <ArgumentPosition arg, class ConfigL_t, class ConfigR_t, class JacobianOut_t>
-    static void dDifference_impl (const Eigen::MatrixBase<ConfigL_t> & q0,
+    void dDifference_impl (const Eigen::MatrixBase<ConfigL_t> & q0,
                            const Eigen::MatrixBase<ConfigR_t> & q1,
-                           const Eigen::MatrixBase<JacobianOut_t> & J)
+                           const Eigen::MatrixBase<JacobianOut_t> & J) const
     {
       typedef typename SE3::Vector3 Vector3;
       typedef typename SE3::Matrix3 Matrix3;
@@ -599,11 +570,8 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
                    * SE3(R1, q1.template head<3>()));
 
       if (arg == ARG0) {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
         JacobianMatrix_t J1;
         Jlog6 (M, J1);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
         const Vector3 p1_p0 = R1.transpose()*(q1.template head<3>() - q0.template head<3>());
 
@@ -670,8 +638,6 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       
       typedef Eigen::Matrix<Scalar,4,3,JacobianPlainType::Options|Eigen::RowMajor> Jacobian43;
       typedef SE3Tpl<Scalar,ConfigPlainType::Options> SE3;
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Jacobian43 Jexp3QuatCoeffWise;
       
       Scalar theta;
@@ -679,7 +645,6 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       quaternion::Jexp3CoeffWise(v,Jexp3QuatCoeffWise);
       typename SE3::Matrix3 Jlog;
       Jlog3(theta,v,Jlog);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       
 //      std::cout << "Jexp3QuatCoeffWise\n" << Jexp3QuatCoeffWise << std::endl;
 //      std::cout << "Jlog\n" << Jlog << std::endl;
@@ -740,10 +705,10 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & J_out)
+                                     const Eigen::MatrixBase<JacobianOut_t> & J_out) const
     {
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J_out);
       Eigen::Matrix<Scalar,6,6> Jtmp6;
@@ -758,17 +723,14 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class JacobianIn_t, class JacobianOut_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
                                      const Eigen::MatrixBase<JacobianIn_t> & Jin,
-                                     const Eigen::MatrixBase<JacobianOut_t> & J_out)
+                                     const Eigen::MatrixBase<JacobianOut_t> & J_out) const
     {
       JacobianOut_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(JacobianOut_t,J_out);
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Eigen::Matrix<Scalar,6,6> Jtmp6;
       Jexp6<SETTO>(MotionRef<const Tangent_t>(v.derived()), Jtmp6);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       Jout.template topRows<3>().noalias()
       = Jtmp6.template topLeftCorner<3,3>() * Jin.template topRows<3>();
@@ -780,9 +742,9 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dq_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
-                                     const Eigen::MatrixBase<Jacobian_t> & J_out)
+                                     const Eigen::MatrixBase<Jacobian_t> & J_out) const
     {
       Jacobian_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(Jacobian_t,J_out);
       Eigen::Matrix<Scalar,6,6> Jtmp6;
@@ -798,16 +760,13 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t, class Tangent_t, class Jacobian_t>
-    static void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
+    void dIntegrateTransport_dv_impl(const Eigen::MatrixBase<Config_t > & /*q*/,
                                      const Eigen::MatrixBase<Tangent_t> & v,
-                                     const Eigen::MatrixBase<Jacobian_t> & J_out)
+                                     const Eigen::MatrixBase<Jacobian_t> & J_out) const
     {
       Jacobian_t & Jout = PINOCCHIO_EIGEN_CONST_CAST(Jacobian_t,J_out);
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       Eigen::Matrix<Scalar,6,6> Jtmp6;
       Jexp6<SETTO>(MotionRef<const Tangent_t>(v.derived()), Jtmp6);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
 
       Jout.template topRows<3>()
       = Jtmp6.template topLeftCorner<3,3>() * Jout.template topRows<3>();
@@ -821,11 +780,8 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     static Scalar squaredDistance_impl(const Eigen::MatrixBase<ConfigL_t> & q0,
                                        const Eigen::MatrixBase<ConfigR_t> & q1)
     {
-PINOCCHIO_COMPILER_DIAGNOSTIC_PUSH
-PINOCCHIO_COMPILER_DIAGNOSTIC_IGNORED_MAYBE_UNINITIALIZED
       TangentVector_t t;
       difference_impl(q0, q1, t);
-PINOCCHIO_COMPILER_DIAGNOSTIC_POP
       return t.squaredNorm();
     }
     
@@ -846,15 +802,16 @@ PINOCCHIO_COMPILER_DIAGNOSTIC_POP
     }
 
     template <class Config_t>
-    static void random_impl (const Eigen::MatrixBase<Config_t>& qout)
+    void random_impl (const Eigen::MatrixBase<Config_t>& qout) const
     {
       R3crossSO3_t().random(qout);
     }
 
     template <class ConfigL_t, class ConfigR_t, class ConfigOut_t>
-    static void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> & lower,
+    void randomConfiguration_impl(const Eigen::MatrixBase<ConfigL_t> & lower,
                                   const Eigen::MatrixBase<ConfigR_t> & upper,
                                   const Eigen::MatrixBase<ConfigOut_t> & qout)
+      const
     {
       R3crossSO3_t ().randomConfiguration(lower, upper, qout);
     }

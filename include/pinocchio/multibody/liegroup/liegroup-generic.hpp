@@ -43,8 +43,15 @@ namespace pinocchio
     : Base(lg_variant)
     {}
     
-    LieGroupGenericTpl(const LieGroupGenericTpl & lg_generic) = default;
-    LieGroupGenericTpl & operator=(const LieGroupGenericTpl & other) = default;
+    LieGroupGenericTpl(const LieGroupGenericTpl & lg_generic)
+    : Base(lg_generic)
+    {}
+
+    LieGroupGenericTpl & operator=(const LieGroupGenericTpl & other)
+    {
+      static_cast<Base&>(*this) = other.toVariant();
+      return *this;
+    }
 
     const LieGroupVariant & toVariant() const
     { return static_cast<const LieGroupVariant &>(*this); }
